@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ANAVA — Registro de conductores</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f0f2f5;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --border-focus: #1d4ed8;
+      --green: #16a34a;
+      --green-bg: #f0fdf4;
+      --green-border: #bbf7d0;
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --red-border: #fecaca;
+      --blue: #1d4ed8;
+      --blue-dark: #1e40af;
+      --blue-light: #eff6ff;
+      --blue-border: #bfdbfe;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.07), 0 6px 20px rgba(0,0,0,0.06);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 0 3rem;
+    }
+
+    /* ── Header ANAVA ── */
+    .top-bar {
+      width: 100%;
+      background: #0f172a;
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+    .anava-logo {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: 0.04em;
+    }
+    .top-bar-sep {
+      width: 1px;
+      height: 22px;
+      background: #334155;
+      margin: 0 14px;
+      flex-shrink: 0;
+    }
+    .top-bar-sub {
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      font-weight: 400;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 1.75rem 1.5rem;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: var(--shadow);
+      margin: 0 1rem;
+    }
+
+    /* ── Steps ── */
+    .steps {
+      display: flex;
+      align-items: center;
+      margin-bottom: 1.75rem;
+    }
+    .step {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .step.active { color: var(--blue); }
+    .step.done   { color: var(--green); }
+    .step-dot {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      border: 2px solid currentColor;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.7rem; font-weight: 700;
+      flex-shrink: 0;
+    }
+    .step.active .step-dot { background: var(--blue);  color: #fff; border-color: var(--blue); }
+    .step.done   .step-dot { background: var(--green); color: #fff; border-color: var(--green); }
+    .step-line { flex: 1; height: 2px; background: var(--border); margin: 0 8px; }
+    .step-line.done { background: var(--green); }
+
+    /* ── Secciones ── */
+    .section { display: none; }
+    .section.visible { display: block; }
+
+    .section-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 0.2rem;
+    }
+    .section-desc {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 1.25rem;
+      line-height: 1.5;
+    }
+
+    /* ── Campos ── */
+    .field { margin-bottom: 1rem; }
+    .field label {
+      display: block;
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 5px;
+    }
+    .field label .opc { font-weight: 400; color: var(--muted); font-size: 0.78rem; }
+    .field input {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 1rem;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      -webkit-appearance: none;
+    }
+    .field input:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(29,78,216,0.1);
+    }
+    .field input::placeholder { color: #c4c9d4; }
+    .field input.err { border-color: var(--red); }
+
+    /* ── Card de resultado DT ── */
+    .dt-result {
+      display: none;
+      border: 1.5px solid var(--green-border);
+      border-radius: var(--radius);
+      background: var(--green-bg);
+      padding: 1rem 1.1rem;
+      margin-bottom: 1.25rem;
+    }
+    .dt-result.visible { display: block; }
+    .dt-result-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 0.75rem;
+    }
+    .dt-check {
+      width: 22px; height: 22px;
+      background: var(--green);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .dt-check svg { width: 12px; height: 12px; color: #fff; }
+    .dt-result-header span {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--green);
+    }
+    .dt-field-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(0,0,0,0.05);
+      font-size: 0.86rem;
+    }
+    .dt-field-row:last-child { border-bottom: none; }
+    .dt-field-row .lbl { color: #166534; font-weight: 500; }
+    .dt-field-row .val { color: #14532d; font-weight: 600; }
+
+    .dt-not-found {
+      display: none;
+      border: 1.5px solid var(--red-border);
+      border-radius: var(--radius);
+      background: var(--red-bg);
+      padding: 0.9rem 1.1rem;
+      margin-bottom: 1rem;
+      font-size: 0.87rem;
+      color: var(--red);
+      font-weight: 500;
+    }
+    .dt-not-found.visible { display: block; }
+
+    /* ── Loading spinner ── */
+    .spinner-wrap {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 0.75rem 0;
+      font-size: 0.87rem;
+      color: var(--muted);
+    }
+    .spinner-wrap.visible { display: flex; }
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid var(--border);
+      border-top-color: var(--blue);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Tipo entrada/salida ── */
+    .tipo-row { display: flex; gap: 10px; margin-bottom: 1.25rem; }
+    .tipo-btn {
+      flex: 1;
+      padding: 11px 8px;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      background: #fff;
+      font-size: 0.93rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      color: var(--muted);
+    }
+    .tipo-btn.entrada.active { border-color: var(--green); background: var(--green-bg); color: var(--green); }
+    .tipo-btn.salida.active  { border-color: var(--red);   background: var(--red-bg);   color: var(--red); }
+
+    /* ── Botones ── */
+    .btn-primary {
+      width: 100%;
+      padding: 12px;
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      margin-top: 0.2rem;
+    }
+    .btn-primary:hover   { background: var(--blue-dark); }
+    .btn-primary:active  { transform: scale(0.98); }
+    .btn-primary:disabled { background: #9ca3af; cursor: not-allowed; transform: none; }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 11px;
+      background: transparent;
+      color: var(--muted);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 0.93rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+      margin-top: 0.6rem;
+    }
+    .btn-secondary:hover { border-color: #9ca3af; color: var(--text); }
+
+    /* ── Mensaje ── */
+    .msg {
+      text-align: center;
+      padding: 0.9rem;
+      border-radius: var(--radius);
+      margin-top: 0.75rem;
+      font-size: 0.9rem;
+      font-weight: 500;
+      line-height: 1.5;
+      display: none;
+    }
+    .msg.visible { display: block; }
+    .msg.ok    { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+    .msg.error { background: var(--red-bg);   color: var(--red);   border: 1px solid var(--red-border); }
+
+    /* ── Pantalla éxito ── */
+    #screen-ok { display: none; text-align: center; padding: 0.5rem 0; }
+    #screen-ok.visible { display: block; }
+    .ok-icon {
+      width: 68px; height: 68px;
+      background: var(--green-bg);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 1rem;
+    }
+    .ok-icon svg { width: 34px; height: 34px; color: var(--green); }
+    #screen-ok h2 { font-size: 1.2rem; color: var(--text); margin-bottom: 0.4rem; }
+    #screen-ok p  { font-size: 0.88rem; color: var(--muted); line-height: 1.5; }
+    .ok-detail {
+      background: #f9fafb;
+      border-radius: var(--radius);
+      padding: 1rem;
+      margin: 1.1rem 0;
+      text-align: left;
+    }
+    .ok-row { display: flex; justify-content: space-between; font-size: 0.85rem; padding: 4px 0; border-bottom: 1px solid var(--border); }
+    .ok-row:last-child { border-bottom: none; }
+    .ok-row .ok-k { color: var(--muted); }
+    .ok-row .ok-v { color: var(--text); font-weight: 600; }
+
+    /* ── Admin ── */
+    .admin-wrap { text-align: center; margin-top: 1.5rem; }
+    .admin-wrap button {
+      background: none; border: none;
+      font-size: 0.75rem; color: #c4c9d4;
+      cursor: pointer; text-decoration: underline;
+    }
+    .admin-wrap button:hover { color: var(--muted); }
+    #admin-box {
+      margin-top: 1.1rem;
+      padding-top: 1.1rem;
+      border-top: 1px solid var(--border);
+      display: none;
+    }
+    #admin-box.visible { display: block; }
+    .admin-ok-msg {
+      font-size: 0.85rem; color: var(--green); font-weight: 500;
+      padding: 8px 12px; background: var(--green-bg);
+      border-radius: 8px; border: 1px solid var(--green-border);
+    }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="top-bar">
+  <div class="anava-logo">ANAVA</div>
+  <div class="top-bar-sep"></div>
+  <div class="top-bar-sub">Registro de conductores</div>
+</div>
+
+<div class="card">
+
+  <!-- Indicador de pasos -->
+  <div class="steps" id="steps-bar">
+    <div class="step active" id="si1">
+      <div class="step-dot" id="sd1">1</div>
+      <span>Validar DT</span>
+    </div>
+    <div class="step-line" id="sl1"></div>
+    <div class="step" id="si2">
+      <div class="step-dot" id="sd2">2</div>
+      <span>Datos del conductor</span>
+    </div>
+  </div>
+
+  <!-- ══════════════════════
+       PASO 1 — Digitar DT
+  ══════════════════════ -->
+  <div class="section visible" id="sec-dt">
+    <div class="section-title">Ingrese el número de DT</div>
+    <div class="section-desc">Digite el número del Documento de Transporte para validar la carga y ciudad destino.</div>
+
+    <div class="field">
+      <label for="f-dt">Número de DT</label>
+      <input type="text" id="f-dt" placeholder="Ej: DT-2024-001" inputmode="text"
+             onkeydown="if(event.key==='Enter')buscarDT()">
+    </div>
+
+    <!-- Spinner -->
+    <div class="spinner-wrap" id="spinner-dt">
+      <div class="spinner"></div>
+      <span>Consultando Dataverse...</span>
+    </div>
+
+    <!-- Resultado encontrado -->
+    <div class="dt-result" id="dt-result">
+      <div class="dt-result-header">
+        <div class="dt-check">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
+               stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        </div>
+        <span>DT encontrado</span>
+      </div>
+      <div class="dt-field-row">
+        <span class="lbl">Tipo de vehículo</span>
+        <span class="val" id="res-tipo-vehiculo">—</span>
+      </div>
+      <div class="dt-field-row">
+        <span class="lbl">Ciudad destino</span>
+        <span class="val" id="res-ciudad">—</span>
+      </div>
+      <div class="dt-field-row">
+        <span class="lbl">Cliente</span>
+        <span class="val" id="res-cliente">—</span>
+      </div>
+    </div>
+
+    <!-- No encontrado -->
+    <div class="dt-not-found" id="dt-not-found">
+      El número de DT no fue encontrado. Verifique e intente de nuevo.
+    </div>
+
+    <button class="btn-primary" id="btn-continuar-dt" onclick="buscarDT()">
+      Consultar DT
+    </button>
+  </div>
+
+  <!-- ══════════════════════
+       PASO 2 — Conductor
+  ══════════════════════ -->
+  <div class="section" id="sec-datos">
+
+    <div class="section-title">Datos del conductor</div>
+    <div class="section-desc">Complete la información del conductor y seleccione entrada o salida.</div>
+
+    <div class="tipo-row">
+      <button class="tipo-btn entrada active" id="btn-entrada" onclick="setTipo('entrada')">Entrada</button>
+      <button class="tipo-btn salida"         id="btn-salida"  onclick="setTipo('salida')">Salida</button>
+    </div>
+
+    <div class="field">
+      <label for="f-nombre">Nombre completo</label>
+      <input type="text" id="f-nombre" placeholder="Ej: Carlos Pérez Gómez" autocomplete="name">
+    </div>
+
+    <div class="field">
+      <label for="f-cedula">Cédula</label>
+      <input type="text" id="f-cedula" placeholder="Número de cédula" inputmode="numeric">
+    </div>
+
+    <div class="field">
+      <label for="f-telefono">Teléfono <span class="opc">(opcional)</span></label>
+      <input type="tel" id="f-telefono" placeholder="Ej: 310 000 0000" inputmode="tel">
+    </div>
+
+    <div class="field">
+      <label for="f-placa">Placa del vehículo <span class="opc">(opcional)</span></label>
+      <input type="text" id="f-placa" placeholder="Ej: ABC-123"
+             oninput="this.value=this.value.toUpperCase()">
+    </div>
+
+    <button class="btn-primary" id="btn-enviar" onclick="enviar()">Registrar entrada</button>
+    <button class="btn-secondary" onclick="volverDT()">Cambiar DT</button>
+
+    <div class="msg" id="msg-datos"></div>
+  </div>
+
+  <!-- ══════════════════════
+       PANTALLA ÉXITO
+  ══════════════════════ -->
+  <div id="screen-ok">
+    <div class="ok-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+           stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+    </div>
+    <h2 id="ok-titulo">Registro exitoso</h2>
+    <p id="ok-sub">Guardado correctamente.</p>
+    <div class="ok-detail" id="ok-detail"></div>
+    <button class="btn-primary" onclick="nuevoRegistro()">Registrar otro conductor</button>
+  </div>
+
+  <!-- Admin acceso manual -->
+  <div class="admin-wrap" id="admin-link-wrap">
+    <button onclick="toggleAdmin()">Acceso manual sin QR</button>
+  </div>
+  <div id="admin-box">
+    <div id="admin-pin-wrap">
+      <div class="field">
+        <label for="f-pin">Código de acceso</label>
+        <input type="password" id="f-pin" placeholder="PIN de administrador"
+               onkeydown="if(event.key==='Enter')verificarPin()">
+      </div>
+      <button class="btn-primary" onclick="verificarPin()">Desbloquear</button>
+    </div>
+    <div class="admin-ok-msg" id="admin-ok" style="display:none">
+      Acceso habilitado. Complete el formulario normalmente.
+    </div>
+  </div>
+
+</div><!-- /card -->
+
+<script>
+// ════════════════════════════════════════
+//  CONFIGURACIÓN — edita estos valores
+// ════════════════════════════════════════
+const FLOW_CONSULTA_DT = 'TU_URL_FLOW_CONSULTA_DT';   // Flow que busca en Detalle Crague
+const FLOW_REGISTRO    = 'TU_URL_FLOW_REGISTRO';       // Flow que graba en RegistroConductores
+const ADMIN_PIN        = '1234';                        // Cambia este PIN
+
+// ════════════════════════════════════════
+//  Estado global
+// ════════════════════════════════════════
+let dtData      = null;   // Datos del DT encontrado { tipoVehiculo, ciudadDestino, nombreCliente, numeroDT }
+let tipoActual  = 'entrada';
+let adminOk     = false;
+let dtConfirmado = false;
+
+// ════════════════════════════════════════
+//  PASO 1: Buscar DT en Dataverse
+// ════════════════════════════════════════
+async function buscarDT() {
+  const dt = document.getElementById('f-dt').value.trim();
+  if (!dt) {
+    document.getElementById('f-dt').classList.add('err');
+    return;
+  }
+  document.getElementById('f-dt').classList.remove('err');
+  ocultarDTResultados();
+
+  // Mostrar spinner, deshabilitar botón
+  document.getElementById('spinner-dt').classList.add('visible');
+  const btn = document.getElementById('btn-continuar-dt');
+  btn.disabled = true;
+  btn.textContent = 'Consultando...';
+
+  try {
+    const resp = await fetch(FLOW_CONSULTA_DT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ numeroDT: dt })
+    });
+
+    const data = await resp.json();
+
+    document.getElementById('spinner-dt').classList.remove('visible');
+
+    if (resp.ok && data.encontrado) {
+      // DT encontrado — mostrar datos
+      dtData = {
+        numeroDT:     dt,
+        tipoVehiculo: data.tipoVehiculo   || '—',
+        ciudadDestino: data.ciudadDestino || '—',
+        nombreCliente: data.nombreCliente || '—'
+      };
+
+      document.getElementById('res-tipo-vehiculo').textContent = dtData.tipoVehiculo;
+      document.getElementById('res-ciudad').textContent        = dtData.ciudadDestino;
+      document.getElementById('res-cliente').textContent       = dtData.nombreCliente;
+      document.getElementById('dt-result').classList.add('visible');
+
+      btn.textContent = 'Confirmar y continuar';
+      btn.disabled = false;
+      btn.onclick = pasarPaso2;
+      dtConfirmado = true;
+
+    } else {
+      // No encontrado
+      document.getElementById('dt-not-found').classList.add('visible');
+      btn.textContent = 'Consultar DT';
+      btn.disabled = false;
+      btn.onclick = buscarDT;
+      dtConfirmado = false;
+    }
+
+  } catch (e) {
+    document.getElementById('spinner-dt').classList.remove('visible');
+    document.getElementById('dt-not-found').textContent = 'Error de conexión. Verifica tu internet e intenta de nuevo.';
+    document.getElementById('dt-not-found').classList.add('visible');
+    btn.textContent = 'Consultar DT';
+    btn.disabled = false;
+    btn.onclick = buscarDT;
+  }
+}
+
+function ocultarDTResultados() {
+  document.getElementById('dt-result').classList.remove('visible');
+  document.getElementById('dt-not-found').classList.remove('visible');
+  dtConfirmado = false;
+}
+
+function pasarPaso2() {
+  document.getElementById('sec-dt').classList.remove('visible');
+  document.getElementById('sec-datos').classList.add('visible');
+  setStep(2);
+}
+
+function volverDT() {
+  document.getElementById('sec-datos').classList.remove('visible');
+  document.getElementById('sec-dt').classList.add('visible');
+  setStep(1);
+  // Restaurar botón del paso 1
+  const btn = document.getElementById('btn-continuar-dt');
+  btn.textContent = dtConfirmado ? 'Confirmar y continuar' : 'Consultar DT';
+  btn.disabled = false;
+  btn.onclick = dtConfirmado ? pasarPaso2 : buscarDT;
+}
+
+// ════════════════════════════════════════
+//  PASO 2: Tipo entrada/salida
+// ════════════════════════════════════════
+function setTipo(t) {
+  tipoActual = t;
+  document.getElementById('btn-entrada').className = 'tipo-btn entrada' + (t==='entrada' ? ' active' : '');
+  document.getElementById('btn-salida').className  = 'tipo-btn salida'  + (t==='salida'  ? ' active' : '');
+  document.getElementById('btn-enviar').textContent = t==='entrada' ? 'Registrar entrada' : 'Registrar salida';
+}
+
+// ════════════════════════════════════════
+//  Enviar registro
+// ════════════════════════════════════════
+async function enviar() {
+  const nombre   = document.getElementById('f-nombre').value.trim();
+  const cedula   = document.getElementById('f-cedula').value.trim();
+  const telefono = document.getElementById('f-telefono').value.trim();
+  const placa    = document.getElementById('f-placa').value.trim().toUpperCase();
+
+  let hayError = false;
+  ['f-nombre','f-cedula'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el.value.trim()) { el.classList.add('err'); hayError = true; }
+    else                   { el.classList.remove('err'); }
+  });
+  if (hayError) {
+    mostrarMsg('msg-datos', 'Nombre y cédula son obligatorios.', 'error');
+    return;
+  }
+  mostrarMsg('msg-datos', '', '');
+
+  const btn = document.getElementById('btn-enviar');
+  btn.disabled = true;
+  btn.textContent = 'Guardando...';
+
+  const payload = {
+    nombre,
+    cedula,
+    telefono,
+    placa,
+    numeroDT:      dtData.numeroDT,
+    tipoVehiculo:  dtData.tipoVehiculo,
+    ciudadDestino: dtData.ciudadDestino,
+    nombreCliente: dtData.nombreCliente,
+    tipo:          tipoActual,
+    timestamp:     new Date().toISOString(),
+    manual:        adminOk
+  };
+
+  try {
+    const resp = await fetch(FLOW_REGISTRO, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    if (resp.ok) {
+      mostrarExito(payload);
+    } else {
+      mostrarMsg('msg-datos', 'Error al guardar el registro. Intenta de nuevo.', 'error');
+      btn.disabled = false;
+      btn.textContent = tipoActual==='entrada' ? 'Registrar entrada' : 'Registrar salida';
+    }
+  } catch (e) {
+    mostrarMsg('msg-datos', 'Sin conexión. Verifica tu internet e intenta de nuevo.', 'error');
+    btn.disabled = false;
+    btn.textContent = tipoActual==='entrada' ? 'Registrar entrada' : 'Registrar salida';
+  }
+}
+
+// ════════════════════════════════════════
+//  Pantalla de éxito
+// ════════════════════════════════════════
+function mostrarExito(p) {
+  document.getElementById('sec-datos').classList.remove('visible');
+  document.getElementById('steps-bar').style.display = 'none';
+  document.getElementById('admin-link-wrap').style.display = 'none';
+  document.getElementById('admin-box').style.display = 'none';
+
+  const hora = new Date().toLocaleString('es-CO', { dateStyle:'short', timeStyle:'short' });
+  document.getElementById('ok-titulo').textContent = p.tipo==='entrada' ? 'Entrada registrada' : 'Salida registrada';
+  document.getElementById('ok-sub').textContent = 'Guardado el ' + hora;
+
+  const filas = [
+    ['DT',             p.numeroDT],
+    ['Tipo vehículo',  p.tipoVehiculo],
+    ['Ciudad destino', p.ciudadDestino],
+    ['Cliente',        p.nombreCliente],
+    ['Conductor',      p.nombre],
+    ['Cédula',         p.cedula],
+    p.placa    ? ['Placa',    p.placa]    : null,
+    p.telefono ? ['Teléfono', p.telefono] : null,
+    ['Tipo',           p.tipo==='entrada' ? 'Entrada' : 'Salida'],
+  ].filter(Boolean);
+
+  document.getElementById('ok-detail').innerHTML = filas
+    .map(([k,v]) => `<div class="ok-row"><span class="ok-k">${k}</span><span class="ok-v">${v}</span></div>`)
+    .join('');
+
+  document.getElementById('screen-ok').classList.add('visible');
+}
+
+function nuevoRegistro() {
+  dtData = null; tipoActual = 'entrada'; adminOk = false; dtConfirmado = false;
+
+  ['f-dt','f-nombre','f-cedula','f-telefono','f-placa'].forEach(id => {
+    document.getElementById(id).value = '';
+    document.getElementById(id).classList.remove('err');
+  });
+
+  const btn = document.getElementById('btn-continuar-dt');
+  btn.textContent = 'Consultar DT';
+  btn.disabled = false;
+  btn.onclick = buscarDT;
+
+  ocultarDTResultados();
+  setTipo('entrada');
+
+  document.getElementById('screen-ok').classList.remove('visible');
+  document.getElementById('steps-bar').style.display = 'flex';
+  document.getElementById('admin-link-wrap').style.display = 'block';
+  document.getElementById('sec-datos').classList.remove('visible');
+  document.getElementById('sec-dt').classList.add('visible');
+  setStep(1);
+  mostrarMsg('msg-datos','','');
+
+  document.getElementById('admin-box').style.display = 'none';
+  document.getElementById('admin-box').classList.remove('visible');
+  document.getElementById('admin-pin-wrap').style.display = 'block';
+  document.getElementById('admin-ok').style.display = 'none';
+  document.getElementById('f-pin').value = '';
+}
+
+// ════════════════════════════════════════
+//  Admin
+// ════════════════════════════════════════
+function toggleAdmin() {
+  const box = document.getElementById('admin-box');
+  box.style.display = (box.style.display === 'none' || !box.style.display) ? 'block' : 'none';
+}
+function verificarPin() {
+  if (document.getElementById('f-pin').value === ADMIN_PIN) {
+    adminOk = true;
+    document.getElementById('admin-pin-wrap').style.display = 'none';
+    document.getElementById('admin-ok').style.display = 'block';
+  } else {
+    const el = document.getElementById('f-pin');
+    el.classList.add('err');
+    setTimeout(() => el.classList.remove('err'), 1500);
+  }
+}
+
+// ════════════════════════════════════════
+//  Helpers
+// ════════════════════════════════════════
+function mostrarMsg(id, txt, tipo) {
+  const el = document.getElementById(id);
+  if (!txt) { el.style.display='none'; return; }
+  el.className = 'msg visible ' + tipo;
+  el.textContent = txt;
+  el.style.display = 'block';
+}
+function setStep(n) {
+  const s1=document.getElementById('si1'), s2=document.getElementById('si2');
+  const d1=document.getElementById('sd1'), l1=document.getElementById('sl1');
+  if (n===1) {
+    s1.className='step active'; s2.className='step'; l1.className='step-line'; d1.textContent='1';
+  } else {
+    s1.className='step done'; s2.className='step active'; l1.className='step-line done'; d1.textContent='✓';
+  }
+}
+</script>
+</body>
+</html>
